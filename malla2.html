@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Malla Operativa EMTELCO</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI;
+}
+
+body{
+background:#f4f7fb;
+}
+
+header{
+background:linear-gradient(90deg,#0f172a,#1d4ed8);
+color:white;
+padding:20px;
+}
+
+.container{
+padding:20px;
+}
+
+input,select{
+padding:10px;
+border-radius:10px;
+border:1px solid #ddd;
+margin-right:10px;
+margin-bottom:20px;
+}
+
+.table-container{
+background:white;
+border-radius:15px;
+overflow:auto;
+box-shadow:0 4px 15px rgba(0,0,0,.08);
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th{
+background:#0f172a;
+color:white;
+padding:12px;
+position:sticky;
+top:0;
+}
+
+td{
+padding:10px;
+text-align:center;
+border-bottom:1px solid #eee;
+font-size:12px;
+}
+
+.nombre,.area{
+text-align:left;
+font-weight:600;
+}
+
+tr:hover{
+background:#f8fafc;
+}
+
+/* Colores */
+.libre{ background:#e2e8f0; }
+.vacaciones{ background:#2563eb; color:white; }
+.disponibilidad{ background:#ea580c; color:white; }
+.licencia{ background:#9333ea; color:white; }
+.turno{ background:#dcfce7; color:#166534; }
+.noche{ background:#1e293b; color:white; }
+
+</style>
+</head>
+<body>
+
+<header>
+<h1>📊 Malla de Turnos</h1>
+</header>
+
+<div class="container">
+
+<input type="text" id="buscar" placeholder="Buscar colaborador...">
+
+<select id="filtroArea">
+<option value="">Todas las áreas</option>
+</select>
+
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Área</th>
+<th>Nombre</th>
+<th>Lun</th>
+<th>Mar</th>
+<th>Mié</th>
+<th>Jue</th>
+<th>Vie</th>
+<th>Sáb</th>
+<th>Dom</th>
+</tr>
+</thead>
+
+<tbody id="tabla"></tbody>
+
+</table>
+</div>
+
+</div>
+
+<script>
+
+// PEGA AQUÍ TODA TU BASE COMPLETA
+const rawData = `
+Especial.Administrativo|Maria Estefany Morales Ramos|LIBRE|ESP-07:00-17:15|ESP-07:00-17:15|ESP-07:00-17:15|ESP-07:00-14:00|LIBRE|LIBRE
+Especial.Tecnico|Jaime Enrique Trujillo Montoya|VACACIONES|VACACIONES|VACACIONES|VACACIONES|VACACIONES|VACACIONES|VACACIONES
+Especial.Tecnico|Jhonatan Steven Chaves Grisales|LIBRE|ESP-06:45-17:00|ESP-06:45-17:00|ESP-06:45-17:00|ESP-07:00-14:00|LIBRE|LIBRE
+Especial.Laboratorio|Camilo Alejandro Rua Pulgarin|LIBRE|ESP-07:00-17:15|ESP-07:00-17:15|ESP-07:00-17:15|ESP-07:00-14:00|LIBRE|LIBRE
+Especial.Incidencia|Yeison Collazos Jordan|ESP-06:00-14:00|ESP-06:00-14:00|ESP-06:00-13:00|ESP-06:00-13:00|ESP-06:00-13:00|ESP-06:00-13:00|LIBRE
+Especial.Incidencia|Juliet Munoz Jaramillo|LIBRE|ESP-07:00-17:00|ESP-07:00-17:00|ESP-12:30-22:00|ESP-07:00-14:00|LIBRE|LIBRE
+Especial.Incidencia|Daniel Camilo Rodriguez Talero|LIBRE|VACACIONES|VACACIONES|VACACIONES|VACACIONES|VACACIONES|VACACIONES
+Especial.Incidencia|Juan Diego Guerra Fonnegra|DISPONIBILIDAD|ESP-12:30-22:00|ESP-12:30-22:00|ESP-07:00-17:00|ESP-12:30-22:00|DISPONIBILIDAD|DISPONIBILIDAD
+Soporte-Y-Calidad Olaya H|Alejandra Zuleta Patino|LIBRE|CAL-07:30-17:45|CAL-07:30-17:45|CAL-07:30-17:45|CAL-07:00-14:00|LIBRE|LIBRE
+Soporte-Y-Calidad Olaya H|Jose Mauricio Barreto Martinez|LIBRE|CAL-07:30-17:45|CAL-07:30-17:45|CAL-07:30-17:45|CAL-07:00-14:00|LIBRE|LIBRE
+Gestión de Accesos|Hector Ivan Rios Gracian|LIBRE|ADU-07:30-17:45|ADU-07:30-17:45|ADU-07:30-17:45|ADU-07:00-14:00|LIBRE|LIBRE
+Soporte-Aguacatala|Bairon Mauricio Hernandez Cardona|LAG-14:00-22:00|LAG-11:00-20:00|OLA-08:00-16:00|OLA-08:00-16:00|OLA-08:00-16:00|LIBRE|DIS-06:00-14:00
+Soporte-Bogota|James Andres Ruiz|LIBRE|BOG-07:00-15:00|BOG-07:00-15:00|BOG-07:00-15:00|BOG-07:00-15:00|LIBRE|BOG-14:00-22:00
+Torre TIGO|Maolis Margoth Diaz Romero|LIBRE|TR-07:00-17:15|TR-07:00-17:15|TR-07:00-17:15|TR-07:00-14:00|LIBRE|LIBRE
+`;
+
+let empleados = rawData.trim().split("\n").map(row=>{
+
+let data = row.split("|");
+
+return{
+area:data[0],
+nombre:data[1],
+dias:data.slice(2)
+}
+
+});
+
+function clase(turno){
+
+if(turno.includes("VACACIONES")) return "vacaciones";
+if(turno.includes("DISPONIBILIDAD")) return "disponibilidad";
+if(turno.includes("LICENCIA")) return "licencia";
+if(turno.includes("LIBRE")) return "libre";
+if(turno.includes("22:00")) return "noche";
+
+return "turno";
+
+}
+
+function cargarAreas(){
+
+const areas=[...new Set(empleados.map(e=>e.area))];
+
+const filtro=document.getElementById("filtroArea");
+
+areas.forEach(area=>{
+filtro.innerHTML += `<option>${area}</option>`;
+});
+
+}
+
+function render(){
+
+const texto = document.getElementById("buscar").value.toLowerCase();
+const areaFiltro = document.getElementById("filtroArea").value;
+
+const data = empleados.filter(emp=>{
+
+const nombreOk = emp.nombre.toLowerCase().includes(texto);
+const areaOk = !areaFiltro || emp.area===areaFiltro;
+
+return nombreOk && areaOk;
+
+});
+
+let html="";
+
+data.forEach(emp=>{
+
+html += `
+<tr>
+<td class="area">${emp.area}</td>
+<td class="nombre">${emp.nombre}</td>
+`;
+
+emp.dias.forEach(turno=>{
+
+html += `
+<td class="${clase(turno)}">
+${turno}
+</td>
+`;
+
+});
+
+html += "</tr>";
+
+});
+
+document.getElementById("tabla").innerHTML = html;
+
+}
+
+document.getElementById("buscar").addEventListener("keyup",render);
+document.getElementById("filtroArea").addEventListener("change",render);
+
+cargarAreas();
+render();
+
+</script>
+
+</body>
+</html>
